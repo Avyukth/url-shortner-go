@@ -7,19 +7,13 @@ import (
 	"math/rand"
 	"net/http"
 	"os"
-	"sync"
 
 	"github.com/Avyukth/url-shortener-go/foundation/logger"
 	"github.com/Avyukth/url-shortener-go/foundation/web"
+	"github.com/Avyukth/url-shortener-go/internal/storage"
 )
 
 var build = "develop"
-
-// Simple in-memory storage for URLs
-var (
-	urlStore = make(map[string]string) // shortCode -> longURL
-	storeMux = sync.RWMutex{}
-)
 
 func main() {
 	log := logger.New("URLSHORTENER", slog.LevelInfo)
@@ -36,6 +30,9 @@ func run(log *slog.Logger) error {
 	if envHost := os.Getenv("HOST"); envHost != "" {
 		host = envHost
 	}
+
+	// Storage setup
+	store := storage.NewMemoryStore()
 
 	// HTTP Server setup
 	mux := http.NewServeMux()
@@ -102,11 +99,8 @@ func run(log *slog.Logger) error {
 			// This is for the wildcard pattern - redirect to resolution
 			shortCode := r.URL.Path[1:] // Remove leading slash
 
-			storeMux.RLock()
-			longURL, exists := urlStore[shortCode]
-			storeMux.RUnlock()
-
-			if !exists {
+			longURL, err := store.Get(r.Context(), shortCode)
+			if err != nil {
 				web.Respond(w, map[string]string{"error": "short URL not found"}, http.StatusNotFound)
 				return
 			}
@@ -144,9 +138,10 @@ func run(log *slog.Logger) error {
 		// Generate simple short code
 		shortCode := generateShortCode()
 
-		storeMux.Lock()
-		urlStore[shortCode] = req.LongURL
-		storeMux.Unlock()
+		if err := store.Store(r.Context(), shortCode, req.LongURL); err != nil {
+			web.Respond(w, map[string]string{"error": "failed to store URL"}, http.StatusInternalServerError)
+			return
+		}
 
 		response := map[string]interface{}{
 			"original_url": req.LongURL,
