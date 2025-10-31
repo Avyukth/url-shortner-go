@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Avyukth/url-shortener-go/app/api/mid"
 	"github.com/Avyukth/url-shortener-go/foundation/logger"
 	"github.com/Avyukth/url-shortener-go/foundation/web"
-	"github.com/Avyukth/url-shortener-go/internal/middleware"
 	"github.com/Avyukth/url-shortener-go/internal/storage"
 )
 
@@ -82,7 +82,7 @@ func run(ctx context.Context, log *slog.Logger) error {
 	mux := http.NewServeMux()
 
 	// Apply global middleware
-	handler := middleware.PanicRecovery(log)(web.RequestLogger(log)(mux))
+	handler := mid.PanicRecovery(log)(web.RequestLogger(log)(mux))
 
 	// Static routes first (to avoid conflicts with wildcard)
 
@@ -102,7 +102,7 @@ func run(ctx context.Context, log *slog.Logger) error {
 	mux.HandleFunc("/v1/metrics", handleMetrics(store))
 
 	// URL shortening endpoint
-	shortenHandler := middleware.RequestSizeLimit(1024)(handleShorten(store))
+	shortenHandler := mid.RequestSizeLimit(1024)(handleShorten(store))
 	mux.Handle("POST /v1/shorten", shortenHandler)
 
 	// Create HTTP server
@@ -296,7 +296,7 @@ func handleShorten(store storage.URLStore) http.HandlerFunc {
 		}
 
 		// Validate URL
-		if err := middleware.ValidateURL(req.LongURL); err != nil {
+		if err := mid.ValidateURL(req.LongURL); err != nil {
 			web.Respond(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
 		}
