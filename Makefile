@@ -15,7 +15,7 @@ SHELL = $(if $(wildcard $(SHELL_PATH)),/bin/ash,/bin/bash)
 GOLANG          := golang:1.25
 ALPINE          := alpine:3.22
 
-BASE_IMAGE_NAME := localhost/urlshortener
+BASE_IMAGE_NAME := avyukth
 VERSION         := 0.0.1
 URLSHORTENER_IMAGE := $(BASE_IMAGE_NAME)/urlshortener:$(VERSION)
 

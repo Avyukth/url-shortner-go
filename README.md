@@ -240,11 +240,14 @@ go test -v ./internal/storage/ -run TestMemoryStore_ConcurrentOperations
 ### Docker
 
 ```bash
-# Build image
-make docker-build
+# Build image locally
+make urlshortener
+
+# Pull from Docker Hub
+docker pull avyukth/url-shortener:latest
 
 # Run container
-docker run -p 3000:3000 url-shortener:latest
+docker run -p 3000:3000 avyukth/url-shortener:latest
 ```
 
 ### Docker Compose
@@ -253,7 +256,7 @@ docker run -p 3000:3000 url-shortener:latest
 version: '3.8'
 services:
   urlshortener:
-    build: .
+    image: avyukth/url-shortener:latest
     ports:
       - "3000:3000"
     environment:

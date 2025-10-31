@@ -262,15 +262,15 @@ jobs:
         context: .
         push: false
         tags: |
-          url-shortener:latest
-          url-shortener:${{ github.sha }}
+          avyukth/url-shortener:latest
+          avyukth/url-shortener:${{ github.sha }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
     - name: Test Docker image
       run: |
         # Start container in background
-        docker run -d --name test-container -p 3000:3000 url-shortener:latest
+        docker run -d --name test-container -p 3000:3000 avyukth/url-shortener:latest
 
         # Wait for container to start
         sleep 10
