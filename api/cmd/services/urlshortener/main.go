@@ -204,7 +204,7 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleOpenAPI(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "./api/openapi.yaml")
+	http.ServeFile(w, r, "./docs/openapi.yaml")
 }
 
 func handleSwaggerUI(w http.ResponseWriter, r *http.Request) {

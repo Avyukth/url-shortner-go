@@ -147,11 +147,12 @@ make help               # Show all available commands
 ### Project Structure
 
 ```
-├── api/
-│   ├── cmd/services/urlshortener/    # Main application
-│   ├── cmd/tooling/logfmt/           # Log formatting tool
-│   └── openapi.yaml                  # API specification
+├── api/cmd/
+│   ├── services/urlshortener/        # Main application
+│   └── tooling/logfmt/               # Log formatting tool
 ├── app/api/mid/                      # Middleware
+├── docs/
+│   └── openapi.yaml                  # API specification
 ├── foundation/                       # Shared utilities
 ├── internal/storage/                 # Storage layer
 └── Makefile                          # Build automation
