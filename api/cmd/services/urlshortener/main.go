@@ -87,143 +87,22 @@ func run(ctx context.Context, log *slog.Logger) error {
 	// Static routes first (to avoid conflicts with wildcard)
 
 	// Health endpoint
-	mux.HandleFunc("/v1/health", func(w http.ResponseWriter, r *http.Request) {
-		health := map[string]interface{}{
-			"status": "ok",
-			"build":  build,
-		}
-		web.Respond(w, health, http.StatusOK)
-	})
+	mux.HandleFunc("/v1/health", handleHealth)
 
 	// OpenAPI spec endpoint
-	mux.HandleFunc("/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "./api/openapi.yaml")
-	})
+	mux.HandleFunc("/openapi.yaml", handleOpenAPI)
 
 	// Swagger UI docs endpoint
-	mux.HandleFunc("/docs", func(w http.ResponseWriter, r *http.Request) {
-		html := `<!DOCTYPE html>
-<html>
-<head>
-    <title>URL Shortener API Documentation</title>
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui.css" />
-    <style>
-        html { box-sizing: border-box; overflow: -moz-scrollbars-vertical; overflow-y: scroll; }
-        *, *:before, *:after { box-sizing: inherit; }
-        body { margin:0; background: #fafafa; }
-    </style>
-</head>
-<body>
-    <div id="swagger-ui"></div>
-    <script src="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui-bundle.js"></script>
-    <script src="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui-standalone-preset.js"></script>
-    <script>
-        window.onload = function() {
-            const ui = SwaggerUIBundle({
-                url: '/openapi.yaml',
-                dom_id: '#swagger-ui',
-                deepLinking: true,
-                presets: [
-                    SwaggerUIBundle.presets.apis,
-                    SwaggerUIStandalonePreset
-                ],
-                plugins: [
-                    SwaggerUIBundle.plugins.DownloadUrl
-                ],
-                layout: "StandaloneLayout"
-            });
-        };
-    </script>
-</body>
-</html>`
-		w.Header().Set("Content-Type", "text/html")
-		w.Write([]byte(html))
-	})
+	mux.HandleFunc("/docs", handleSwaggerUI)
 
 	// Basic info endpoint (before wildcard)
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			// This is for the wildcard pattern - redirect to resolution
-			shortCode := r.URL.Path[1:] // Remove leading slash
-
-			longURL, err := store.Get(r.Context(), shortCode)
-			if err != nil {
-				web.Respond(w, map[string]string{"error": "short URL not found"}, http.StatusNotFound)
-				return
-			}
-
-			http.Redirect(w, r, longURL, http.StatusFound)
-			return
-		}
-
-		info := map[string]interface{}{
-			"service":     "URL Shortener",
-			"version":     build,
-			"status":      "running",
-			"docs":        "/docs",
-			"openapi":     "/openapi.yaml",
-		}
-		web.Respond(w, info, http.StatusOK)
-	})
+	mux.HandleFunc("/", handleRoot(store))
 
 	// Metrics endpoint - top 3 domains
-	mux.HandleFunc("/v1/metrics", func(w http.ResponseWriter, r *http.Request) {
-		domains, err := store.GetTopDomains(r.Context(), 3)
-		if err != nil {
-			web.Respond(w, map[string]string{"error": "failed to get metrics"}, http.StatusInternalServerError)
-			return
-		}
-		web.Respond(w, domains, http.StatusOK)
-	})
+	mux.HandleFunc("/v1/metrics", handleMetrics(store))
 
 	// URL shortening endpoint
-	shortenHandler := middleware.RequestSizeLimit(1024)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			LongURL string `json:"long_url"`
-		}
-
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			web.Respond(w, map[string]string{"error": "invalid JSON"}, http.StatusBadRequest)
-			return
-		}
-
-		// Validate URL
-		if err := middleware.ValidateURL(req.LongURL); err != nil {
-			web.Respond(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
-			return
-		}
-
-		// Check if URL already exists (idempotency)
-		if existingCode, err := store.GetByLongURL(r.Context(), req.LongURL); err == nil {
-			response := map[string]interface{}{
-				"original_url": req.LongURL,
-				"short_url":    fmt.Sprintf("http://%s/%s", r.Host, existingCode),
-				"short_code":   existingCode,
-			}
-			web.Respond(w, response, http.StatusOK)
-			return
-		}
-
-		// Generate simple short code
-		shortCode := generateShortCode()
-
-		if err := store.Store(r.Context(), shortCode, req.LongURL); err != nil {
-			web.Respond(w, map[string]string{"error": "failed to store URL"}, http.StatusInternalServerError)
-			return
-		}
-
-		// Track domain metrics
-		if domain := extractDomain(req.LongURL); domain != "" {
-			store.IncrementDomain(r.Context(), domain)
-		}
-
-		response := map[string]interface{}{
-			"original_url": req.LongURL,
-			"short_url":    fmt.Sprintf("http://%s/%s", r.Host, shortCode),
-			"short_code":   shortCode,
-		}
-		web.Respond(w, response, http.StatusCreated)
-	}))
+	shortenHandler := middleware.RequestSizeLimit(1024)(handleShorten(store))
 	mux.Handle("POST /v1/shorten", shortenHandler)
 
 	// Create HTTP server
@@ -312,4 +191,145 @@ func parseDurationWithDefault(key, defaultValue string) time.Duration {
 	}
 	duration, _ := time.ParseDuration(defaultValue)
 	return duration
+}
+
+// HTTP Handlers
+
+func handleHealth(w http.ResponseWriter, r *http.Request) {
+	health := map[string]interface{}{
+		"status": "ok",
+		"build":  build,
+	}
+	web.Respond(w, health, http.StatusOK)
+}
+
+func handleOpenAPI(w http.ResponseWriter, r *http.Request) {
+	http.ServeFile(w, r, "./api/openapi.yaml")
+}
+
+func handleSwaggerUI(w http.ResponseWriter, r *http.Request) {
+	html := `<!DOCTYPE html>
+<html>
+<head>
+    <title>URL Shortener API Documentation</title>
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui.css" />
+    <style>
+        html { box-sizing: border-box; overflow: -moz-scrollbars-vertical; overflow-y: scroll; }
+        *, *:before, *:after { box-sizing: inherit; }
+        body { margin:0; background: #fafafa; }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui-standalone-preset.js"></script>
+    <script>
+        window.onload = function() {
+            const ui = SwaggerUIBundle({
+                url: '/openapi.yaml',
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "StandaloneLayout"
+            });
+        };
+    </script>
+</body>
+</html>`
+	w.Header().Set("Content-Type", "text/html")
+	w.Write([]byte(html))
+}
+
+func handleRoot(store storage.URLStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			// This is for the wildcard pattern - redirect to resolution
+			shortCode := r.URL.Path[1:] // Remove leading slash
+
+			longURL, err := store.Get(r.Context(), shortCode)
+			if err != nil {
+				web.Respond(w, map[string]string{"error": "short URL not found"}, http.StatusNotFound)
+				return
+			}
+
+			http.Redirect(w, r, longURL, http.StatusFound)
+			return
+		}
+
+		info := map[string]interface{}{
+			"service":  "URL Shortener",
+			"version":  build,
+			"status":   "running",
+			"docs":     "/docs",
+			"openapi":  "/openapi.yaml",
+		}
+		web.Respond(w, info, http.StatusOK)
+	}
+}
+
+func handleMetrics(store storage.URLStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		domains, err := store.GetTopDomains(r.Context(), 3)
+		if err != nil {
+			web.Respond(w, map[string]string{"error": "failed to get metrics"}, http.StatusInternalServerError)
+			return
+		}
+		web.Respond(w, domains, http.StatusOK)
+	}
+}
+
+func handleShorten(store storage.URLStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			LongURL string `json:"long_url"`
+		}
+
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			web.Respond(w, map[string]string{"error": "invalid JSON"}, http.StatusBadRequest)
+			return
+		}
+
+		// Validate URL
+		if err := middleware.ValidateURL(req.LongURL); err != nil {
+			web.Respond(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
+			return
+		}
+
+		// Check if URL already exists (idempotency)
+		if existingCode, err := store.GetByLongURL(r.Context(), req.LongURL); err == nil {
+			response := map[string]interface{}{
+				"original_url": req.LongURL,
+				"short_url":    fmt.Sprintf("http://%s/%s", r.Host, existingCode),
+				"short_code":   existingCode,
+			}
+			web.Respond(w, response, http.StatusOK)
+			return
+		}
+
+		// Generate simple short code
+		shortCode := generateShortCode()
+
+		if err := store.Store(r.Context(), shortCode, req.LongURL); err != nil {
+			web.Respond(w, map[string]string{"error": "failed to store URL"}, http.StatusInternalServerError)
+			return
+		}
+
+		// Track domain metrics
+		if domain := extractDomain(req.LongURL); domain != "" {
+			store.IncrementDomain(r.Context(), domain)
+		}
+
+		response := map[string]interface{}{
+			"original_url": req.LongURL,
+			"short_url":    fmt.Sprintf("http://%s/%s", r.Host, shortCode),
+			"short_code":   shortCode,
+		}
+		web.Respond(w, response, http.StatusCreated)
+	}
 }
