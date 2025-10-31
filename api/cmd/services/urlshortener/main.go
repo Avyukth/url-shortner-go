@@ -1,16 +1,25 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math/rand"
 	"net/http"
 	"os"
+	"sync"
 
 	"github.com/Avyukth/url-shortener-go/foundation/logger"
 	"github.com/Avyukth/url-shortener-go/foundation/web"
 )
 
 var build = "develop"
+
+// Simple in-memory storage for URLs
+var (
+	urlStore = make(map[string]string) // shortCode -> longURL
+	storeMux = sync.RWMutex{}
+)
 
 func main() {
 	log := logger.New("URLSHORTENER", slog.LevelInfo)
@@ -30,6 +39,8 @@ func run(log *slog.Logger) error {
 
 	// HTTP Server setup
 	mux := http.NewServeMux()
+
+	// Static routes first (to avoid conflicts with wildcard)
 
 	// Health endpoint
 	mux.HandleFunc("/v1/health", func(w http.ResponseWriter, r *http.Request) {
@@ -85,8 +96,25 @@ func run(log *slog.Logger) error {
 		w.Write([]byte(html))
 	})
 
-	// Basic info endpoint
+	// Basic info endpoint (before wildcard)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			// This is for the wildcard pattern - redirect to resolution
+			shortCode := r.URL.Path[1:] // Remove leading slash
+
+			storeMux.RLock()
+			longURL, exists := urlStore[shortCode]
+			storeMux.RUnlock()
+
+			if !exists {
+				web.Respond(w, map[string]string{"error": "short URL not found"}, http.StatusNotFound)
+				return
+			}
+
+			http.Redirect(w, r, longURL, http.StatusFound)
+			return
+		}
+
 		info := map[string]interface{}{
 			"service":     "URL Shortener",
 			"version":     build,
@@ -95,6 +123,37 @@ func run(log *slog.Logger) error {
 			"openapi":     "/openapi.yaml",
 		}
 		web.Respond(w, info, http.StatusOK)
+	})
+
+	// URL shortening endpoint
+	mux.HandleFunc("POST /v1/shorten", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			LongURL string `json:"long_url"`
+		}
+
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			web.Respond(w, map[string]string{"error": "invalid JSON"}, http.StatusBadRequest)
+			return
+		}
+
+		if req.LongURL == "" {
+			web.Respond(w, map[string]string{"error": "long_url is required"}, http.StatusBadRequest)
+			return
+		}
+
+		// Generate simple short code
+		shortCode := generateShortCode()
+
+		storeMux.Lock()
+		urlStore[shortCode] = req.LongURL
+		storeMux.Unlock()
+
+		response := map[string]interface{}{
+			"original_url": req.LongURL,
+			"short_url":    fmt.Sprintf("http://%s/%s", r.Host, shortCode),
+			"short_code":   shortCode,
+		}
+		web.Respond(w, response, http.StatusCreated)
 	})
 
 	// Start server
@@ -112,4 +171,14 @@ func run(log *slog.Logger) error {
 	}
 
 	return nil
+}
+
+// generateShortCode creates a simple 6-character short code
+func generateShortCode() string {
+	const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	result := make([]byte, 6)
+	for i := range result {
+		result[i] = chars[rand.Intn(len(chars))]
+	}
+	return string(result)
 }
