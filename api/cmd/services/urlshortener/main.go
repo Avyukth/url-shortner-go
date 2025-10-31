@@ -38,6 +38,9 @@ func run(log *slog.Logger) error {
 	// HTTP Server setup
 	mux := http.NewServeMux()
 
+	// Apply global middleware
+	handler := middleware.PanicRecovery(log)(mux)
+
 	// Static routes first (to avoid conflicts with wildcard)
 
 	// Health endpoint
@@ -159,7 +162,7 @@ func run(log *slog.Logger) error {
 
 	server := &http.Server{
 		Addr:    host,
-		Handler: mux,
+		Handler: handler,
 	}
 
 	log.Info("startup", "status", "api router started", "host", host)
