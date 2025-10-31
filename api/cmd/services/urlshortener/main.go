@@ -10,6 +10,7 @@ import (
 
 	"github.com/Avyukth/url-shortener-go/foundation/logger"
 	"github.com/Avyukth/url-shortener-go/foundation/web"
+	"github.com/Avyukth/url-shortener-go/internal/middleware"
 	"github.com/Avyukth/url-shortener-go/internal/storage"
 )
 
@@ -120,7 +121,7 @@ func run(log *slog.Logger) error {
 	})
 
 	// URL shortening endpoint
-	mux.HandleFunc("POST /v1/shorten", func(w http.ResponseWriter, r *http.Request) {
+	shortenHandler := middleware.RequestSizeLimit(1024)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			LongURL string `json:"long_url"`
 		}
@@ -130,8 +131,9 @@ func run(log *slog.Logger) error {
 			return
 		}
 
-		if req.LongURL == "" {
-			web.Respond(w, map[string]string{"error": "long_url is required"}, http.StatusBadRequest)
+		// Validate URL
+		if err := middleware.ValidateURL(req.LongURL); err != nil {
+			web.Respond(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
 		}
 
@@ -149,7 +151,8 @@ func run(log *slog.Logger) error {
 			"short_code":   shortCode,
 		}
 		web.Respond(w, response, http.StatusCreated)
-	})
+	}))
+	mux.Handle("POST /v1/shorten", shortenHandler)
 
 	// Start server
 	log.Info("startup", "status", "initializing", "host", host)
