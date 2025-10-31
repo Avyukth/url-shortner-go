@@ -74,8 +74,15 @@ deps-upgrade:
 # ==============================================================================
 # Local development
 
+build-binaries:
+	go build -ldflags "-X main.build=`git rev-parse --short HEAD`" -o bin/urlshortener ./api/cmd/services/urlshortener
+	go build -o bin/logfmt ./api/cmd/tooling/logfmt
+
 run:
 	go run api/cmd/services/urlshortener/main.go
+
+run-formatted: build-binaries
+	./bin/urlshortener 2>&1 | ./bin/logfmt -service=urlshortener
 
 run-help:
 	go run api/cmd/services/urlshortener/main.go --help
@@ -89,6 +96,7 @@ help:
 	@echo "Commands:"
 	@echo "  dev-gotooling     Install Go tooling"
 	@echo "  build             Build the urlshortener container"
+	@echo "  build-binaries    Build urlshortener and logfmt binaries"
 	@echo "  urlshortener      Build the urlshortener container"
 	@echo "  test-only         Run tests without race detection"
 	@echo "  test-race         Run tests with race detection"
@@ -99,5 +107,6 @@ help:
 	@echo "  deps-list         List module dependencies"
 	@echo "  deps-upgrade      Upgrade dependencies"
 	@echo "  run               Run the urlshortener service locally"
+	@echo "  run-formatted     Run urlshortener with formatted logs"
 	@echo "  run-help          Show help for the urlshortener service"
 	@echo "  help              Show this help message"
