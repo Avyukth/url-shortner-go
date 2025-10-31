@@ -1,0 +1,29 @@
+# Build the Go Binary.
+FROM golang:1.25 AS build_urlshortener
+ENV CGO_ENABLED=0
+ARG BUILD_REF
+
+# Copy the source code into the container.
+COPY . /service
+
+# Build the service binary.
+WORKDIR /service/api/cmd/services/urlshortener
+RUN go build -ldflags "-X main.build=${BUILD_REF}"
+
+# Run the Go Binary in Alpine.
+FROM alpine:3.22
+ARG BUILD_DATE
+ARG BUILD_REF
+RUN addgroup -g 1000 -S urlshortener && \
+    adduser -u 1000 -h /service -G urlshortener -S urlshortener
+COPY --from=build_urlshortener --chown=urlshortener:urlshortener /service/api/cmd/services/urlshortener/urlshortener /service/urlshortener
+WORKDIR /service
+USER urlshortener
+CMD ["./urlshortener"]
+
+LABEL org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.title="urlshortener-api" \
+      org.opencontainers.image.authors="Avyukth <avyukth@example.com>" \
+      org.opencontainers.image.source="https://github.com/Avyukth/url-shortener-go" \
+      org.opencontainers.image.revision="${BUILD_REF}" \
+      org.opencontainers.image.vendor="Avyukth"
