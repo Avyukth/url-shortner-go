@@ -23,7 +23,7 @@ CMD ["./urlshortener"]
 
 LABEL org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.title="urlshortener-api" \
-      org.opencontainers.image.authors="Avyukth <avyukth@example.com>" \
+    org.opencontainers.image.authors="Avyukth <avyukth@subhrajit.me>" \
       org.opencontainers.image.source="https://github.com/Avyukth/url-shortener-go" \
       org.opencontainers.image.revision="${BUILD_REF}" \
       org.opencontainers.image.vendor="Avyukth"
