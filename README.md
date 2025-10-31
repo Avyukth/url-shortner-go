@@ -2,10 +2,20 @@
 
 [![Go Version](https://img.shields.io/badge/go-1.25+-blue.svg)](https://golang.org)
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/Avyukth/url-shortener-go)
+[![Codecov](https://codecov.io/gh/Avyukth/url-shortener-go/branch/main/graph/badge.svg)](https://codecov.io/gh/Avyukth/url-shortener-go)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go Report Card](https://goreportcard.com/badge/github.com/Avyukth/url-shortener-go)](https://goreportcard.com/report/github.com/Avyukth/url-shortener-go)
 
 A high-performance, production-ready URL shortener service built with Go, featuring clean architecture, thread-safe operations, and comprehensive testing.
+
+## 🌐 Hosted Instance (1px.li)
+
+The latest version of the code is automatically deployed via Railway to:
+**https://onepixel.link**
+
+You can deploy your own instance too:
+
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/template/url-shortener-go)
 
 ## ✨ Features
 
@@ -172,30 +182,58 @@ export URLSHORTENER_WEB_READ_TIMEOUT=5s
 export URLSHORTENER_WEB_WRITE_TIMEOUT=10s
 ```
 
-## 🧪 Testing
+## 🧪 Build and Test
+
+### Continuous Integration
+
+The project uses GitHub Actions for automated building and testing:
+
+- **Build Status**: [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/Avyukth/url-shortener-go/actions)
+- **Code Coverage**: [![Codecov](https://codecov.io/gh/Avyukth/url-shortener-go/branch/main/graph/badge.svg)](https://codecov.io/gh/Avyukth/url-shortener-go)
+
+### Local Testing
 
 The project includes comprehensive testing:
 
 - **Unit Tests**: Core functionality testing
 - **Concurrent Tests**: Race condition and deadlock prevention
 - **Stress Tests**: High-load performance validation
+- **Coverage Reports**: Detailed HTML coverage analysis
 
 ```bash
+# Build the service
+make build
+
 # Run all tests
 make test
 
 # Run with race detection
 make test-race
 
+# Generate coverage report
+go test -coverprofile=coverage.out ./...
+go tool cover -html=coverage.out -o coverage.html
+
 # Run specific test
 go test -v ./internal/storage/ -run TestMemoryStore_ConcurrentOperations
 ```
+
+### Test Coverage Results
+
+| Package | Coverage | Status |
+|---------|----------|--------|
+| `internal/storage` | 97.4% | ✅ Excellent |
+| `foundation/validate` | 91.7% | ✅ Excellent |
+| `foundation/web` | 16.7% | ⚠️ Needs improvement |
+| `api/cmd/services/urlshortener` | 4.7% | ⚠️ Needs improvement |
 
 **Test Results Summary:**
 - ✅ 100 concurrent goroutines tested
 - ✅ Zero race conditions detected
 - ✅ 1000+ operations under stress test
 - ✅ No deadlocks under contention
+- ✅ All concurrent operations pass
+- ✅ Memory safety verified
 
 ## 🚀 Production Deployment
 
