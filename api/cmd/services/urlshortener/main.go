@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -8,7 +9,10 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/Avyukth/url-shortener-go/foundation/logger"
 	"github.com/Avyukth/url-shortener-go/foundation/web"
@@ -20,19 +24,24 @@ var build = "develop"
 
 func main() {
 	log := logger.New("URLSHORTENER", slog.LevelInfo)
+	ctx := context.Background()
 
-	if err := run(log); err != nil {
+	if err := run(ctx, log); err != nil {
 		log.Error("startup", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(log *slog.Logger) error {
+func run(ctx context.Context, log *slog.Logger) error {
+	log.Info("starting service", "version", build)
+	defer log.Info("shutdown complete")
+
 	// Configuration
 	host := "0.0.0.0:3000"
 	if envHost := os.Getenv("HOST"); envHost != "" {
 		host = envHost
 	}
+	shutdownTimeout := 20 * time.Second
 
 	// Storage setup
 	store := storage.NewMemoryStore()
@@ -185,18 +194,45 @@ func run(log *slog.Logger) error {
 	}))
 	mux.Handle("POST /v1/shorten", shortenHandler)
 
-	// Start server
-	log.Info("startup", "status", "initializing", "host", host)
-
+	// Create HTTP server
 	server := &http.Server{
-		Addr:    host,
-		Handler: handler,
+		Addr:         host,
+		Handler:      handler,
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  120 * time.Second,
 	}
 
-	log.Info("startup", "status", "api router started", "host", host)
+	// Setup graceful shutdown
+	shutdown := make(chan os.Signal, 1)
+	signal.Notify(shutdown, syscall.SIGINT, syscall.SIGTERM)
 
-	if err := server.ListenAndServe(); err != nil {
+	serverErrors := make(chan error, 1)
+
+	// Start HTTP server in goroutine
+	go func() {
+		log.Info("startup", "status", "api router started", "host", host)
+		serverErrors <- server.ListenAndServe()
+	}()
+
+	// Block until shutdown signal or server error
+	select {
+	case err := <-serverErrors:
 		return fmt.Errorf("server error: %w", err)
+
+	case sig := <-shutdown:
+		log.Info("shutdown", "status", "shutdown started", "signal", sig)
+		defer log.Info("shutdown", "status", "shutdown complete", "signal", sig)
+
+		// Create shutdown context with timeout
+		shutdownCtx, cancel := context.WithTimeout(ctx, shutdownTimeout)
+		defer cancel()
+
+		// Attempt graceful shutdown
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			server.Close()
+			return fmt.Errorf("could not stop server gracefully: %w", err)
+		}
 	}
 
 	return nil
