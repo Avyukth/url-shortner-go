@@ -168,10 +168,7 @@ func extractDomain(longURL string) string {
 	}
 	domain := parsed.Hostname()
 	// Remove www. prefix if present
-	if strings.HasPrefix(domain, "www.") {
-		domain = domain[4:]
-	}
-	return domain
+	return strings.TrimPrefix(domain, "www.")
 }
 
 // getEnvWithDefault returns environment variable value or default if not set
@@ -263,11 +260,11 @@ func handleRoot(store storage.URLStore) http.HandlerFunc {
 		}
 
 		info := map[string]interface{}{
-			"service":  "URL Shortener",
-			"version":  build,
-			"status":   "running",
-			"docs":     "/docs",
-			"openapi":  "/openapi.yaml",
+			"service": "URL Shortener",
+			"version": build,
+			"status":  "running",
+			"docs":    "/docs",
+			"openapi": "/openapi.yaml",
 		}
 		web.Respond(w, info, http.StatusOK)
 	}

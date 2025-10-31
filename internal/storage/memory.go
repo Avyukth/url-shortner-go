@@ -8,10 +8,10 @@ import (
 
 // MemoryStore implements URLStore using in-memory storage.
 type MemoryStore struct {
-	mu            sync.RWMutex
-	urls          map[string]string // shortCode -> longURL
-	reverseUrls   map[string]string // longURL -> shortCode
-	domainCounts  map[string]int    // domain -> count
+	mu           sync.RWMutex
+	urls         map[string]string // shortCode -> longURL
+	reverseUrls  map[string]string // longURL -> shortCode
+	domainCounts map[string]int    // domain -> count
 }
 
 // NewMemoryStore creates a new in-memory URL store.

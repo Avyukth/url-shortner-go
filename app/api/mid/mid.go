@@ -60,7 +60,7 @@ func ValidateURL(longURL string) error {
 	// Prevent localhost and private IPs for security
 	host := strings.ToLower(parsed.Hostname())
 	if host == "localhost" || host == "127.0.0.1" || strings.HasPrefix(host, "192.168.") ||
-	   strings.HasPrefix(host, "10.") || strings.HasPrefix(host, "172.") {
+		strings.HasPrefix(host, "10.") || strings.HasPrefix(host, "172.") {
 		return errors.New("cannot shorten private/localhost URLs")
 	}
 
