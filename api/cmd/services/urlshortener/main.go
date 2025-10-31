@@ -39,7 +39,7 @@ func run(log *slog.Logger) error {
 	mux := http.NewServeMux()
 
 	// Apply global middleware
-	handler := middleware.PanicRecovery(log)(mux)
+	handler := middleware.PanicRecovery(log)(web.RequestLogger(log)(mux))
 
 	// Static routes first (to avoid conflicts with wildcard)
 
