@@ -51,3 +51,83 @@ paths:
                   build:
                     type: string
                     example: "develop"
+  /v1/shorten:
+    post:
+      summary: Shorten a URL
+      description: Create a short URL from a long URL
+      operationId: shortenUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - long_url
+              properties:
+                long_url:
+                  type: string
+                  format: uri
+                  example: "https://example.com/very/long/path"
+                  description: The URL to shorten
+      responses:
+        '201':
+          description: URL shortened successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  original_url:
+                    type: string
+                    format: uri
+                    example: "https://example.com/very/long/path"
+                  short_url:
+                    type: string
+                    format: uri
+                    example: "http://localhost:3000/abc123"
+                  short_code:
+                    type: string
+                    example: "abc123"
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "long_url is required"
+  /{shortCode}:
+    get:
+      summary: Redirect to original URL
+      description: Redirect to the original URL using the short code
+      operationId: redirectUrl
+      parameters:
+        - name: shortCode
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "abc123"
+          description: The short code to resolve
+      responses:
+        '302':
+          description: Redirect to original URL
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+              description: The original URL
+        '404':
+          description: Short URL not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "short URL not found"
