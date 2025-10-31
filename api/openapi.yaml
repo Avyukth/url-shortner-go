@@ -51,10 +51,50 @@ paths:
                   build:
                     type: string
                     example: "develop"
+  /v1/metrics:
+    get:
+      summary: Get domain metrics
+      description: Returns the top 3 domains by URL shortening count
+      operationId: getDomainMetrics
+      responses:
+        '200':
+          description: Domain metrics retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    Domain:
+                      type: string
+                      example: "youtube.com"
+                      description: The domain name
+                    Count:
+                      type: integer
+                      example: 4
+                      description: Number of URLs shortened for this domain
+                example:
+                  - Domain: "udemy.com"
+                    Count: 6
+                  - Domain: "youtube.com"
+                    Count: 4
+                  - Domain: "wikipedia.org"
+                    Count: 2
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "failed to get metrics"
   /v1/shorten:
     post:
       summary: Shorten a URL
-      description: Create a short URL from a long URL
+      description: Create a short URL from a long URL. If the URL was already shortened, returns the existing short code (idempotent operation).
       operationId: shortenUrl
       requestBody:
         required: true
@@ -71,8 +111,26 @@ paths:
                   example: "https://example.com/very/long/path"
                   description: The URL to shorten
       responses:
+        '200':
+          description: URL already exists, returning existing short code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  original_url:
+                    type: string
+                    format: uri
+                    example: "https://example.com/very/long/path"
+                  short_url:
+                    type: string
+                    format: uri
+                    example: "http://localhost:3000/abc123"
+                  short_code:
+                    type: string
+                    example: "abc123"
         '201':
-          description: URL shortened successfully
+          description: New URL shortened successfully
           content:
             application/json:
               schema:
