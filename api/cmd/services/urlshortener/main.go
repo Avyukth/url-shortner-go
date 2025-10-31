@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -33,20 +34,51 @@ func main() {
 }
 
 func run(ctx context.Context, log *slog.Logger) error {
-	log.Info("starting service", "version", build)
+	log.Info("starting service",
+		"version", build,
+		"go_version", runtime.Version(),
+		"num_cpu", runtime.NumCPU(),
+		"max_procs", runtime.GOMAXPROCS(0),
+	)
 	defer log.Info("shutdown complete")
 
-	// Configuration
-	host := "0.0.0.0:3000"
-	if envHost := os.Getenv("HOST"); envHost != "" {
-		host = envHost
-	}
-	shutdownTimeout := 20 * time.Second
+	// Configuration with environment variables and defaults
+	cfg := struct {
+		Web struct {
+			Host            string        `default:"0.0.0.0:3000"`
+			ReadTimeout     time.Duration `default:"5s"`
+			WriteTimeout    time.Duration `default:"10s"`
+			IdleTimeout     time.Duration `default:"120s"`
+			ShutdownTimeout time.Duration `default:"20s"`
+		}
+		Log struct {
+			Level string `default:"info"`
+		}
+	}{}
 
-	// Storage setup
+	// Load configuration from environment with defaults
+	cfg.Web.Host = getEnvWithDefault("URLSHORTENER_WEB_HOST", "0.0.0.0:3000")
+	cfg.Web.ReadTimeout = parseDurationWithDefault("URLSHORTENER_WEB_READ_TIMEOUT", "5s")
+	cfg.Web.WriteTimeout = parseDurationWithDefault("URLSHORTENER_WEB_WRITE_TIMEOUT", "10s")
+	cfg.Web.IdleTimeout = parseDurationWithDefault("URLSHORTENER_WEB_IDLE_TIMEOUT", "120s")
+	cfg.Web.ShutdownTimeout = parseDurationWithDefault("URLSHORTENER_WEB_SHUTDOWN_TIMEOUT", "20s")
+	cfg.Log.Level = getEnvWithDefault("URLSHORTENER_LOG_LEVEL", "info")
+
+	log.Info("configuration loaded",
+		"host", cfg.Web.Host,
+		"read_timeout", cfg.Web.ReadTimeout,
+		"write_timeout", cfg.Web.WriteTimeout,
+		"idle_timeout", cfg.Web.IdleTimeout,
+		"shutdown_timeout", cfg.Web.ShutdownTimeout,
+		"log_level", cfg.Log.Level,
+	)
+
+	// Initialize storage
+	log.Info("startup", "status", "initializing storage")
 	store := storage.NewMemoryStore()
 
-	// HTTP Server setup
+	// Setup HTTP router
+	log.Info("startup", "status", "configuring routes")
 	mux := http.NewServeMux()
 
 	// Apply global middleware
@@ -195,12 +227,13 @@ func run(ctx context.Context, log *slog.Logger) error {
 	mux.Handle("POST /v1/shorten", shortenHandler)
 
 	// Create HTTP server
+	log.Info("startup", "status", "initializing server")
 	server := &http.Server{
-		Addr:         host,
+		Addr:         cfg.Web.Host,
 		Handler:      handler,
-		ReadTimeout:  5 * time.Second,
-		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  120 * time.Second,
+		ReadTimeout:  cfg.Web.ReadTimeout,
+		WriteTimeout: cfg.Web.WriteTimeout,
+		IdleTimeout:  cfg.Web.IdleTimeout,
 	}
 
 	// Setup graceful shutdown
@@ -211,7 +244,7 @@ func run(ctx context.Context, log *slog.Logger) error {
 
 	// Start HTTP server in goroutine
 	go func() {
-		log.Info("startup", "status", "api router started", "host", host)
+		log.Info("startup", "status", "api router started", "host", cfg.Web.Host)
 		serverErrors <- server.ListenAndServe()
 	}()
 
@@ -225,7 +258,7 @@ func run(ctx context.Context, log *slog.Logger) error {
 		defer log.Info("shutdown", "status", "shutdown complete", "signal", sig)
 
 		// Create shutdown context with timeout
-		shutdownCtx, cancel := context.WithTimeout(ctx, shutdownTimeout)
+		shutdownCtx, cancel := context.WithTimeout(ctx, cfg.Web.ShutdownTimeout)
 		defer cancel()
 
 		// Attempt graceful shutdown
@@ -260,4 +293,23 @@ func extractDomain(longURL string) string {
 		domain = domain[4:]
 	}
 	return domain
+}
+
+// getEnvWithDefault returns environment variable value or default if not set
+func getEnvWithDefault(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
+
+// parseDurationWithDefault parses duration from environment or returns default
+func parseDurationWithDefault(key, defaultValue string) time.Duration {
+	if value := os.Getenv(key); value != "" {
+		if duration, err := time.ParseDuration(value); err == nil {
+			return duration
+		}
+	}
+	duration, _ := time.ParseDuration(defaultValue)
+	return duration
 }
