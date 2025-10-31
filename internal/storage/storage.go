@@ -12,6 +12,21 @@ type URLStore interface {
 
 	// Exists checks if a short code already exists
 	Exists(ctx context.Context, shortCode string) (bool, error)
+
+	// GetByLongURL retrieves existing short code for a long URL (for idempotency)
+	GetByLongURL(ctx context.Context, longURL string) (string, error)
+
+	// IncrementDomain increments the count for a domain
+	IncrementDomain(ctx context.Context, domain string) error
+
+	// GetTopDomains returns top N domains by count
+	GetTopDomains(ctx context.Context, limit int) ([]DomainCount, error)
+}
+
+// DomainCount represents domain and its usage count.
+type DomainCount struct {
+	Domain string
+	Count  int
 }
 
 // ErrNotFound is returned when a short code is not found.

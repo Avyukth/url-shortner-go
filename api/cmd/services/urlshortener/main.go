@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"math/rand"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 
 	"github.com/Avyukth/url-shortener-go/foundation/logger"
 	"github.com/Avyukth/url-shortener-go/foundation/web"
@@ -123,6 +125,16 @@ func run(log *slog.Logger) error {
 		web.Respond(w, info, http.StatusOK)
 	})
 
+	// Metrics endpoint - top 3 domains
+	mux.HandleFunc("/v1/metrics", func(w http.ResponseWriter, r *http.Request) {
+		domains, err := store.GetTopDomains(r.Context(), 3)
+		if err != nil {
+			web.Respond(w, map[string]string{"error": "failed to get metrics"}, http.StatusInternalServerError)
+			return
+		}
+		web.Respond(w, domains, http.StatusOK)
+	})
+
 	// URL shortening endpoint
 	shortenHandler := middleware.RequestSizeLimit(1024)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -140,12 +152,28 @@ func run(log *slog.Logger) error {
 			return
 		}
 
+		// Check if URL already exists (idempotency)
+		if existingCode, err := store.GetByLongURL(r.Context(), req.LongURL); err == nil {
+			response := map[string]interface{}{
+				"original_url": req.LongURL,
+				"short_url":    fmt.Sprintf("http://%s/%s", r.Host, existingCode),
+				"short_code":   existingCode,
+			}
+			web.Respond(w, response, http.StatusOK)
+			return
+		}
+
 		// Generate simple short code
 		shortCode := generateShortCode()
 
 		if err := store.Store(r.Context(), shortCode, req.LongURL); err != nil {
 			web.Respond(w, map[string]string{"error": "failed to store URL"}, http.StatusInternalServerError)
 			return
+		}
+
+		// Track domain metrics
+		if domain := extractDomain(req.LongURL); domain != "" {
+			store.IncrementDomain(r.Context(), domain)
 		}
 
 		response := map[string]interface{}{
@@ -182,4 +210,18 @@ func generateShortCode() string {
 		result[i] = chars[rand.Intn(len(chars))]
 	}
 	return string(result)
+}
+
+// extractDomain extracts domain from URL for metrics tracking
+func extractDomain(longURL string) string {
+	parsed, err := url.Parse(longURL)
+	if err != nil {
+		return ""
+	}
+	domain := parsed.Hostname()
+	// Remove www. prefix if present
+	if strings.HasPrefix(domain, "www.") {
+		domain = domain[4:]
+	}
+	return domain
 }
