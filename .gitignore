@@ -1,0 +1,57 @@
+# Project
+api/cmd/services/urlshortener/urlshortener
+api/cmd/tooling/migrate/migrate
+api/cmd/tooling/admin/admin
+bin/
+.excalidraw
+database-data/
+
+# Environment
+.env
+.env.local
+.env.development
+.env.production
+
+# Mac
+.DS_Store
+
+# Backup files
+*~*
+
+# Compiled Object files, Static and Dynamic libs (Shared Objects)
+*.o
+*.a
+*.so
+
+# Folders
+_obj
+_test
+
+# Editor files
+.idea/
+*.iml
+*.swp
+.vscode/
+
+# Architecture specific extensions/prefixes
+*.[568vq]
+[568vq].out
+
+*.cgo1.go
+*.cgo2.c
+_cgo_defun.c
+_cgo_gotypes.go
+_cgo_export.*
+
+_testmain.go
+
+*.exe
+*.test
+coverage.out
+coverage.html
+
+# Deployment
+zarf/compose/database-data/
+
+# Documentation
+*.md
