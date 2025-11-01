@@ -270,7 +270,7 @@ jobs:
     - name: Test Docker image
       run: |
         # Start container in background
-        docker run -d --name test-container -p 3000:3000 avyukth/url-shortener:latest
+        docker run -d --name test-container -p 3000:3000 avyukth/url-shortener:${{ github.sha }}
 
         # Wait for container to start
         sleep 10
