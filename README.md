@@ -45,12 +45,12 @@ make run-formatted
 go run ./api/cmd/services/urlshortener/main.go
 ```
 ---
-
 The service will start on `http://localhost:3000`
 
 ### Basic Usage
 
 **Shorten a URL:**
+---
 ---
 ```bash
 curl -X POST http://localhost:3000/v1/shorten \
@@ -58,8 +58,8 @@ curl -X POST http://localhost:3000/v1/shorten \
   -d '{"long_url": "https://example.com/very/long/path"}'
 ```
 ---
-
 **Response:**
+---
 ---
 ```json
 {
@@ -69,15 +69,14 @@ curl -X POST http://localhost:3000/v1/shorten \
 }
 ```
 ---
-
 **Resolve a short URL:**
+---
 ---
 ```bash
 curl -I http://localhost:3000/abc123
 # Returns: 302 redirect to original URL
 ```
 ---
-
 ## 🏗️ Architecture
 
 ### System Flow
@@ -100,7 +99,6 @@ flowchart TD
     API --> Docs[OpenAPI/Swagger]
 ```
 ---
-
 ### Request Flow
 
 ---
@@ -133,7 +131,6 @@ sequenceDiagram
     API-->>C: 302 Redirect
 ```
 ---
-
 ## 📋 API Endpoints
 
 | Method | Endpoint | Description |
@@ -163,7 +160,6 @@ make vet                # Run go vet
 make help               # Show all available commands
 ```
 ---
-
 ### Project Structure
 
 ---
@@ -179,7 +175,6 @@ make help               # Show all available commands
 └── Makefile                          # Build automation
 ```
 ---
-
 ### Configuration
 
 Configure via environment variables:
@@ -195,7 +190,6 @@ export URLSHORTENER_WEB_READ_TIMEOUT=5s
 export URLSHORTENER_WEB_WRITE_TIMEOUT=10s
 ```
 ---
-
 ## 🧪 Build and Test
 
 ### Continuous Integration
@@ -233,7 +227,6 @@ go tool cover -html=coverage.out -o coverage.html
 go test -v ./internal/storage/ -run TestMemoryStore_ConcurrentOperations
 ```
 ---
-
 ### Test Coverage Results
 
 | Package | Coverage | Status |
@@ -267,12 +260,10 @@ docker pull avyukth/url-shortener:latest
 docker run -p 3000:3000 avyukth/url-shortener:latest
 ```
 ---
-
 ### Docker Compose
 
 ---
 ```yaml
-version: '3.8'
 services:
   urlshortener:
     image: avyukth/url-shortener:latest
@@ -288,7 +279,6 @@ services:
       retries: 3
 ```
 ---
-
 ### Environment Variables
 
 | Variable | Default | Description |
@@ -343,11 +333,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Built with [Go](https://golang.org/) and standard library
 - Inspired by clean architecture principles
 - Uses structured logging with [slog](https://pkg.go.dev/log/slog)
-
-## 📞 Support
-
-- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/Avyukth/url-shortener-go/issues)
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/Avyukth/url-shortener-go/discussions)
-- 📖 **Documentation**: [Detailed README](readme-detailed.md)
 
 **Built with ❤️ using Go**
