@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 env:
-  GO_VERSION: '1.21'
+  GO_VERSION: '1.25.1'
 
 jobs:
   # Linting and Code Quality
@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        go-version: ['1.20', '1.21']
+        go-version: ['1.25.1']
     steps:
     - name: Checkout code
       uses: actions/checkout@v5
@@ -106,7 +106,7 @@ jobs:
       run: go tool cover -html=coverage.out -o coverage.html
 
     - name: Upload coverage reports to Codecov
-      if: matrix.go-version == '1.21'
+      if: matrix.go-version == '1.25.1'
       uses: codecov/codecov-action@v3
       with:
         file: ./coverage.out
@@ -116,7 +116,7 @@ jobs:
         directory: ./docs
 
     - name: Upload coverage artifacts
-      if: matrix.go-version == '1.21'
+      if: matrix.go-version == '1.25.1'
       uses: actions/upload-artifact@v5
       with:
         name: coverage-report
@@ -125,7 +125,7 @@ jobs:
           coverage.html
 
     - name: Upload build artifacts
-      if: matrix.go-version == '1.21'
+      if: matrix.go-version == '1.25.1'
       uses: actions/upload-artifact@v5
       with:
         name: binaries
@@ -200,7 +200,7 @@ jobs:
       run: |
         cat > Dockerfile << 'EOF'
         # Build stage
-        FROM golang:1.21-alpine AS builder
+        FROM golang:1.25-alpine AS builder
 
         # Install git for version info
         RUN apk add --no-cache git ca-certificates
