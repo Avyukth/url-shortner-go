@@ -1,3 +1,4 @@
+
 # URL Shortener
 
 [![Go Version](https://img.shields.io/badge/go-1.25+-blue.svg)](https://golang.org)
@@ -8,14 +9,14 @@
 
 A high-performance, production-ready URL shortener service built with Go, featuring clean architecture, thread-safe operations, and comprehensive testing.
 
-## 🌐 Hosted Instance (1px.li)
+## 🌐 Hosted Instance
 
 The latest version of the code is automatically deployed via Railway to:
-**https://onepixel.link**
+
 
 You can deploy your own instance too:
 
-[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/template/url-shortener-go)
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.com?referralCode=5LCnKQ)
 
 ## ✨ Features
 
@@ -36,6 +37,7 @@ You can deploy your own instance too:
 
 ### Installation
 
+---
 ```bash
 # Clone the repository
 git clone https://github.com/Avyukth/url-shortener-go.git
@@ -47,19 +49,23 @@ make run-formatted
 # Or run directly
 go run ./api/cmd/services/urlshortener/main.go
 ```
+---
 
 The service will start on `http://localhost:3000`
 
 ### Basic Usage
 
 **Shorten a URL:**
+---
 ```bash
 curl -X POST http://localhost:3000/v1/shorten \
   -H "Content-Type: application/json" \
   -d '{"long_url": "https://example.com/very/long/path"}'
 ```
+---
 
 **Response:**
+---
 ```json
 {
   "original_url": "https://example.com/very/long/path",
@@ -67,17 +73,21 @@ curl -X POST http://localhost:3000/v1/shorten \
   "short_code": "abc123"
 }
 ```
+---
 
 **Resolve a short URL:**
+---
 ```bash
 curl -I http://localhost:3000/abc123
 # Returns: 302 redirect to original URL
 ```
+---
 
 ## 🏗️ Architecture
 
 ### System Flow
 
+---
 ```mermaid
 flowchart TD
     Client[Client] --> API[URL Shortener API]
@@ -94,9 +104,11 @@ flowchart TD
 
     API --> Docs[OpenAPI/Swagger]
 ```
+---
 
 ### Request Flow
 
+---
 ```mermaid
 sequenceDiagram
     participant C as Client
@@ -125,6 +137,7 @@ sequenceDiagram
     S-->>API: Return original URL
     API-->>C: 302 Redirect
 ```
+---
 
 ## 📋 API Endpoints
 
@@ -143,6 +156,7 @@ sequenceDiagram
 
 ### Available Make Commands
 
+---
 ```bash
 make build-binaries     # Build urlshortener and logfmt tools
 make run                # Run service (plain logs)
@@ -153,9 +167,11 @@ make fmt                # Format Go code
 make vet                # Run go vet
 make help               # Show all available commands
 ```
+---
 
 ### Project Structure
 
+---
 ```
 ├── api/cmd/
 │   ├── services/urlshortener/        # Main application
@@ -167,11 +183,13 @@ make help               # Show all available commands
 ├── internal/storage/                 # Storage layer
 └── Makefile                          # Build automation
 ```
+---
 
 ### Configuration
 
 Configure via environment variables:
 
+---
 ```bash
 # Server settings
 export URLSHORTENER_WEB_HOST=0.0.0.0:3000
@@ -181,6 +199,7 @@ export URLSHORTENER_LOG_LEVEL=info
 export URLSHORTENER_WEB_READ_TIMEOUT=5s
 export URLSHORTENER_WEB_WRITE_TIMEOUT=10s
 ```
+---
 
 ## 🧪 Build and Test
 
@@ -200,6 +219,7 @@ The project includes comprehensive testing:
 - **Stress Tests**: High-load performance validation
 - **Coverage Reports**: Detailed HTML coverage analysis
 
+---
 ```bash
 # Build the service
 make build
@@ -217,6 +237,7 @@ go tool cover -html=coverage.out -o coverage.html
 # Run specific test
 go test -v ./internal/storage/ -run TestMemoryStore_ConcurrentOperations
 ```
+---
 
 ### Test Coverage Results
 
@@ -239,6 +260,7 @@ go test -v ./internal/storage/ -run TestMemoryStore_ConcurrentOperations
 
 ### Docker
 
+---
 ```bash
 # Build image locally
 make urlshortener
@@ -249,9 +271,11 @@ docker pull avyukth/url-shortener:latest
 # Run container
 docker run -p 3000:3000 avyukth/url-shortener:latest
 ```
+---
 
 ### Docker Compose
 
+---
 ```yaml
 version: '3.8'
 services:
@@ -268,6 +292,7 @@ services:
       timeout: 10s
       retries: 3
 ```
+---
 
 ### Environment Variables
 
@@ -329,7 +354,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - 🐛 **Bug Reports**: [GitHub Issues](https://github.com/Avyukth/url-shortener-go/issues)
 - 💬 **Discussions**: [GitHub Discussions](https://github.com/Avyukth/url-shortener-go/discussions)
 - 📖 **Documentation**: [Detailed README](readme-detailed.md)
-
----
 
 **Built with ❤️ using Go**
