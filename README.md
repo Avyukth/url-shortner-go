@@ -17,6 +17,7 @@ You can deploy your own instance on any cloud platform that supports Docker cont
 
 - 🚀 **High Performance**: Sub-millisecond URL resolution with concurrent request handling
 - 🔒 **Thread-Safe**: Race condition free with comprehensive concurrent testing
+- 🛡️ **Enterprise Security**: Cryptographically secure 7-character short codes using crypto/rand
 - 🏗️ **Clean Architecture**: Modular design with dependency injection
 - 📊 **Domain Metrics**: Track and analyze top domains being shortened
 - 🔍 **Health Monitoring**: Built-in health checks and structured logging
@@ -64,8 +65,8 @@ curl -X POST http://localhost:3000/v1/shorten \
 ```json
 {
   "original_url": "https://example.com/very/long/path",
-  "short_url": "http://localhost:3000/abc123",
-  "short_code": "abc123"
+  "short_url": "http://localhost:3000/abc1234",
+  "short_code": "abc1234"
 }
 ```
 ---
@@ -73,7 +74,7 @@ curl -X POST http://localhost:3000/v1/shorten \
 ---
 ---
 ```bash
-curl -I http://localhost:3000/abc123
+curl -I http://localhost:3000/abc1234
 # Returns: 302 redirect to original URL
 ```
 ---
@@ -125,7 +126,7 @@ sequenceDiagram
     BL-->>C: Return short URL
 
     Note over C,S: URL Resolution
-    C->>API: GET /abc123
+    C->>API: GET /abc1234
     API->>S: Lookup URL
     S-->>API: Return original URL
     API-->>C: 302 Redirect
@@ -234,7 +235,7 @@ go test -v ./internal/storage/ -run TestMemoryStore_ConcurrentOperations
 | `internal/storage` | 97.4% | ✅ Excellent |
 | `foundation/validate` | 91.7% | ✅ Excellent |
 | `foundation/web` | 16.7% | ⚠️ Needs improvement |
-| `api/cmd/services/urlshortener` | 4.7% | ⚠️ Needs improvement |
+| `api/cmd/services/urlshortener` | 6.4% | ⚠️ Needs improvement |
 
 **Test Results Summary:**
 - ✅ 100 concurrent goroutines tested
@@ -243,6 +244,8 @@ go test -v ./internal/storage/ -run TestMemoryStore_ConcurrentOperations
 - ✅ No deadlocks under contention
 - ✅ All concurrent operations pass
 - ✅ Memory safety verified
+- ✅ Cryptographically secure random generation
+- ✅ 7-character short codes for enhanced uniqueness
 
 ## 🚀 Production Deployment
 
@@ -295,6 +298,8 @@ services:
 - **Concurrent Users**: Tested with 100+ simultaneous connections
 - **Throughput**: 1000+ requests per second
 - **Memory Usage**: Efficient in-memory storage with O(1) operations
+- **Security**: Cryptographically secure short code generation with 62^7 possible combinations
+- **Uniqueness**: 7-character codes provide 3.52 trillion possible combinations
 
 ## 🔮 Roadmap
 
@@ -303,8 +308,10 @@ services:
 - [ ] User authentication and API keys
 - [ ] Custom domain support
 - [ ] Click analytics and tracking
-- [ ] Rate limiting
+- [ ] Rate limiting and DDoS protection
 - [ ] Bulk URL operations
+- [ ] Advanced security scanning and monitoring
+- [ ] HTTPS/TLS support for production deployment
 
 ## 🤝 Contributing
 

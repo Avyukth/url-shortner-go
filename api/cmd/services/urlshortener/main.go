@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"math/rand"
 	"net/http"
 	"net/url"
 	"os"
@@ -150,12 +150,21 @@ func run(ctx context.Context, log *slog.Logger) error {
 	return nil
 }
 
-// generateShortCode creates a simple 6-character short code
+// generateShortCode creates a cryptographically secure 7-character short code
 func generateShortCode() string {
 	const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-	result := make([]byte, 6)
+	result := make([]byte, 7)
+	randomBytes := make([]byte, 7)
+
+	// Generate cryptographically secure random bytes
+	if _, err := rand.Read(randomBytes); err != nil {
+		// Fallback to current time-based generation if crypto/rand fails
+		// This should rarely happen in practice
+		return fmt.Sprintf("%07d", time.Now().UnixNano()%10000000)
+	}
+
 	for i := range result {
-		result[i] = chars[rand.Intn(len(chars))]
+		result[i] = chars[int(randomBytes[i])%len(chars)]
 	}
 	return string(result)
 }
