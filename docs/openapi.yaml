@@ -1,14 +1,39 @@
 openapi: 3.0.3
 info:
   title: URL Shortener API
-  description: A simple URL shortening service
+  description: |
+    A high-performance, production-ready URL shortener service built with Go.
+
+    Features:
+    - **High Performance**: Sub-millisecond URL resolution with concurrent request handling
+    - **Thread-Safe**: Race condition free with comprehensive concurrent testing
+    - **Clean Architecture**: Modular design with dependency injection
+    - **Domain Metrics**: Track and analyze top domains being shortened
+    - **Idempotent**: Same URL always returns the same short code
+
+    ## Authentication
+    This API currently does not require authentication. In production, consider implementing API keys or OAuth2.
+
+    ## Rate Limiting
+    Rate limiting may be applied to prevent abuse. Check response headers for current limits.
+
+    ## HTTPS Support
+    This API supports both HTTP and HTTPS protocols. HTTPS is recommended for production use.
   version: 1.0.0
   contact:
     name: API Support
     email: support@urlshortener.example
+    url: https://github.com/Avyukth/url-shortener-go
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
+  - url: https://your-domain.com
+    description: Production server (HTTPS)
   - url: http://localhost:3000
-    description: Development server
+    description: Development server (HTTP)
+  - url: https://localhost:3443
+    description: Development server (HTTPS)
 paths:
   /:
     get:

@@ -9,14 +9,9 @@
 
 A high-performance, production-ready URL shortener service built with Go, featuring clean architecture, thread-safe operations, and comprehensive testing.
 
-## 🌐 Hosted Instance
+## 🌐 Deploy Your Own Instance
 
-The latest version of the code is automatically deployed via Railway to:
-
-
-You can deploy your own instance too:
-
-[![Deploy on Railway](https://railway.app/button.svg)](https://railway.com?referralCode=5LCnKQ)
+You can deploy your own instance on any cloud platform that supports Docker containers.
 
 ## ✨ Features
 
