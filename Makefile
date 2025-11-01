@@ -5,14 +5,14 @@ SHELL = $(if $(wildcard $(SHELL_PATH)),/bin/ash,/bin/bash)
 # ==============================================================================
 # Go Installation
 #
-#    You need to have Go version 1.25 to run this code.
+#    You need to have Go version 1.25.3 to run this code.
 #
 #    https://go.dev/dl/
 
 # ==============================================================================
 # Define dependencies
 
-GOLANG          := golang:1.25
+GOLANG          := golang:1.25.3
 ALPINE          := alpine:3.22
 
 BASE_IMAGE_NAME := avyukth

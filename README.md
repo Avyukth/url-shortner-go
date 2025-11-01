@@ -1,7 +1,7 @@
 
 # URL Shortener
 
-[![Go Version](https://img.shields.io/badge/go-1.25+-blue.svg)](https://golang.org)
+[![Go Version](https://img.shields.io/badge/go-1.25.3+-blue.svg)](https://golang.org)
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/Avyukth/url-shortener-go)
 [![Codecov](https://codecov.io/gh/Avyukth/url-shortener-go/branch/main/graph/badge.svg)](https://codecov.io/gh/Avyukth/url-shortener-go)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -28,7 +28,7 @@ You can deploy your own instance on any cloud platform that supports Docker cont
 ## 🏃 Quick Start
 
 ### Prerequisites
-- Go 1.25+
+- Go 1.25.3+
 - Git
 
 ### Installation
